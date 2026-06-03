@@ -1,0 +1,3 @@
+[run]
+omit =
+    pipeline/notebook_runner.py

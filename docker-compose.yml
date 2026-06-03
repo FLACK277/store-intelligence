@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: storedb
+      POSTGRES_USER: store
+      POSTGRES_PASSWORD: store
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U store -d storedb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../datasets:/app/datasets:ro
+      - ../datasets/CCTV Footage:/app/data/clips/STORE_BLR_002:ro
+    environment:
+      DATABASE_URL: postgresql+asyncpg://store:store@db:5432/storedb
+      DB_BACKEND: postgres
+      USE_GPU: "false"
+      LOAD_PHASE3_DATA: "true"
+      PHASE3_EVENTS_PATH: outputs/events.jsonl
+      PHASE3_POS_PATH: datasets/Brigade_Bangalore_10_April_26 (1)bc6219c.csv
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  dashboard:
+    build: .
+    command: uvicorn dashboard.web.main:app --host 0.0.0.0 --port 8001
+    ports:
+      - "8001:8001"
+    environment:
+      API_URL: http://api:8000
+      DASHBOARD_REFRESH_SECONDS: "5"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

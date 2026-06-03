@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Store Intelligence Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      background: #f6f7f9;
+      color: #17202a;
+    }
+    body {
+      margin: 0;
+    }
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #d9dee7;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+    }
+    h1 {
+      font-size: 22px;
+      margin: 0;
+      font-weight: 700;
+    }
+    main {
+      padding: 24px;
+      display: grid;
+      gap: 20px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    input {
+      border: 1px solid #c6ccd6;
+      border-radius: 6px;
+      padding: 9px 11px;
+      font-size: 14px;
+      width: 180px;
+    }
+    button {
+      border: 1px solid #1f5f8b;
+      background: #1f5f8b;
+      color: white;
+      border-radius: 6px;
+      padding: 9px 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: white;
+      border: 1px solid #d9dee7;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .label {
+      font-size: 12px;
+      color: #647084;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+    .value {
+      font-size: 28px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e6e9ef;
+      font-size: 14px;
+    }
+    th {
+      color: #647084;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+    .status {
+      color: #247a43;
+      font-weight: 700;
+    }
+    .warn {
+      color: #9b4c00;
+      font-weight: 700;
+    }
+    @media (max-width: 820px) {
+      header, .toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      .grid, .split {
+        grid-template-columns: 1fr;
+      }
+      input {
+        width: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Store Intelligence</h1>
+    <div class="toolbar">
+      <input id="store" value="STORE_BLR_002" aria-label="Store ID">
+      <button id="refresh">Refresh</button>
+      <span id="feed" class="status">Connecting</span>
+    </div>
+  </header>
+  <main>
+    <section class="grid">
+      <div class="card"><div class="label">Visitors</div><div id="visitors" class="value">-</div></div>
+      <div class="card"><div class="label">Conversion</div><div id="conversion" class="value">-</div></div>
+      <div class="card"><div class="label">Queue Depth</div><div id="queue" class="value">-</div></div>
+      <div class="card"><div class="label">Abandonment</div><div id="abandonment" class="value">-</div></div>
+    </section>
+    <section class="split">
+      <div class="card">
+        <h2>Funnel</h2>
+        <table id="funnel"><thead><tr><th>Stage</th><th>Sessions</th><th>Dropoff</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Heatmap</h2>
+        <table id="heatmap"><thead><tr><th>Zone</th><th>Frequency</th><th>Dwell</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Anomalies</h2>
+      <table id="anomalies"><thead><tr><th>Severity</th><th>Type</th><th>Action</th></tr></thead><tbody></tbody></table>
+    </section>
+  </main>
+  <script>
+    const storeInput = document.getElementById("store");
+    const feed = document.getElementById("feed");
+
+    function pct(value) {
+      return `${((value || 0) * 100).toFixed(1)}%`;
+    }
+
+    function setRows(id, rows, render) {
+      const tbody = document.querySelector(`#${id} tbody`);
+      tbody.innerHTML = "";
+      rows.forEach((row) => {
+        const tr = document.createElement("tr");
+        render(row).forEach((cell) => {
+          const td = document.createElement("td");
+          td.textContent = cell;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function refresh() {
+      const store = storeInput.value.trim() || "STORE_BLR_002";
+      feed.textContent = "Refreshing";
+      const response = await fetch(`/dashboard/api/${encodeURIComponent(store)}`);
+      if (!response.ok) {
+        feed.textContent = "API ERROR";
+        feed.className = "warn";
+        return;
+      }
+      const data = await response.json();
+      const metrics = data.metrics;
+      document.getElementById("visitors").textContent = metrics.unique_visitors;
+      document.getElementById("conversion").textContent = pct(metrics.conversion_rate);
+      document.getElementById("queue").textContent = metrics.queue_depth_current;
+      document.getElementById("abandonment").textContent = pct(metrics.abandonment_rate);
+      setRows("funnel", data.funnel.funnel, (row) => [row.stage, row.sessions, `${row.dropoff_pct}%`]);
+      setRows("heatmap", data.heatmap.zones, (row) => [row.zone_id, `${row.visit_frequency}`, `${row.avg_dwell_ms} ms`]);
+      setRows("anomalies", data.anomalies.anomalies, (row) => [row.severity, row.type, row.suggested_action]);
+      feed.textContent = (data.health.stale_feeds || []).includes(store) ? "STALE FEED" : "LIVE";
+      feed.className = feed.textContent === "LIVE" ? "status" : "warn";
+    }
+
+    document.getElementById("refresh").addEventListener("click", refresh);
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
