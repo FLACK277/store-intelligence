@@ -17,6 +17,12 @@ flowchart LR
   G --> H["Terminal and web dashboard"]
 ```
 
+## Repository Layout Notes
+
+The repository follows the suggested challenge layout for the core system: `pipeline/` contains detection, tracking, event emission, and the one-command runner; `app/` contains the FastAPI ingestion and analytics service; `tests/` contains the prompt-header test suite; and `docs/` contains the required DESIGN and CHOICES documents.
+
+I added a few practical folders around that suggested structure. `dashboard/` contains the terminal and web live dashboards for the bonus requirement. `scripts/` contains startup and Phase 3 data-loading helpers used by Docker and local development. `data/` contains small configuration and demo inputs such as `store_layout.json` and clip start times, while the large CCTV clips are expected to be mounted from the evaluator's dataset and are not committed. `outputs/` contains a generated JSONL event sample so the API can be demonstrated without rerunning the full video pipeline.
+
 ## Pipeline Stages
 
 Stage 1 is video detection. Input is `data/clips/<store>/<camera>.mp4`, output is tracked person observations with bounding boxes, confidence, staff flag, and optional OSNet embedding. The key components are YOLOv8, ByteTrack, OpenCV geometry, and the Phase 4 Re-ID gallery. The main failure mode is poor detection under occlusion or low light; the safe default is to keep low-confidence detections as long as they pass the configured threshold rather than inventing high confidence.
