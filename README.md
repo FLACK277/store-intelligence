@@ -88,6 +88,30 @@ docker compose up --build -d dashboard
 
 Then open `http://localhost:8001`. The web app polls the same API endpoints and also exposes `/dashboard/stream/{store_id}` as an SSE stream.
 
+## Render Deployment
+
+This repository includes a `render.yaml` blueprint for a free-tier demo deployment.
+
+1. Push the repo to GitHub.
+2. In Render, create a new Blueprint and point it at this repo.
+3. Render will create two services:
+	- `store-intelligence-api` for the FastAPI backend
+	- `store-intelligence-dashboard` for the web dashboard
+4. The API runs in demo mode with SQLite and phase 3 loading disabled, so it does not require a separate database.
+5. After deployment, open the API URL at `/docs` and the dashboard URL at `/`.
+
+Expected public URLs if you keep the default service names:
+
+- `https://store-intelligence-api.onrender.com`
+- `https://store-intelligence-dashboard.onrender.com`
+
+If Render prompts you for environment variables, use:
+
+- `DB_BACKEND=sqlite`
+- `LOAD_PHASE3_DATA=false`
+- `USE_GPU=false`
+- `API_URL=https://store-intelligence-api.onrender.com`
+
 ## Demo Data
 
 Phase 3 POS uses the Brigade Bangalore 10 April 2026 export, mapped to `STORE_BLR_002` for CCTV alignment. If running locally without Docker:

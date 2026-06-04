@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: store-intelligence-api
+    env: docker
+    plan: free
+    autoDeploy: true
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: DB_BACKEND
+        value: sqlite
+      - key: LOAD_PHASE3_DATA
+        value: "false"
+      - key: USE_GPU
+        value: "false"
+
+  - type: web
+    name: store-intelligence-dashboard
+    env: docker
+    plan: free
+    autoDeploy: true
+    dockerfilePath: ./Dockerfile
+    dockerCommand: uvicorn dashboard.web.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: API_URL
+        value: https://store-intelligence-api.onrender.com
+      - key: DASHBOARD_REFRESH_SECONDS
+        value: "5"
