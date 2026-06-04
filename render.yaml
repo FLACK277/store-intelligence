@@ -23,6 +23,6 @@ services:
     dockerCommand: uvicorn dashboard.web.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: API_URL
-        value: https://store-intelligence-api.onrender.com
+        value: https://store-intelligence-api-x8ai.onrender.com
       - key: DASHBOARD_REFRESH_SECONDS
         value: "5"
