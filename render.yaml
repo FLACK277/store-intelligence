@@ -10,7 +10,7 @@ services:
       - key: DB_BACKEND
         value: sqlite
       - key: LOAD_PHASE3_DATA
-        value: "false"
+        value: "true"
       - key: USE_GPU
         value: "false"
 
